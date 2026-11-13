@@ -61,6 +61,12 @@ export const useChatRecomendacaoController = () => {
     onError: handleError,
   });
 
+  const { mutate: enviarAvaliacao } = useMutation({
+    mutationFn: ({ id, util }: { id: number; util: boolean }) =>
+      chatService.avaliarResposta(id, util),
+    onError: handleError,
+  });
+
   /** Acrescenta a fala do cliente na hora e só então consulta o assistente. */
   const enviarMensagem = (texto: string) => {
     const limpo = texto.trim();
@@ -80,9 +86,22 @@ export const useChatRecomendacaoController = () => {
     enviar(limpo);
   };
 
+  /**
+   * RNF0047: marca a resposta como útil ou não útil. A bolha muda na hora
+   * e o servidor é avisado em seguida — a avaliação não tem nada a
+   * recarregar depois, e esperar a volta da rede só deixaria o botão
+   * parecendo quebrado.
+   */
+  const avaliarResposta = (id: number, util: boolean) => {
+    setMensagens(atuais => atuais.map(m => (m.id === id ? { ...m, util } : m)));
+
+    enviarAvaliacao({ id, util });
+  };
+
   return {
     mensagens,
     enviarMensagem,
+    avaliarResposta,
     /** True enquanto o assistente "digita" a resposta. */
     respondendo: isPending,
     pets,

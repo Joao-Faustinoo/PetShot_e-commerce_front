@@ -19,12 +19,19 @@ import { Produto } from '@/types/produtos/types';
 export type AutorMensagem = 'CLIENTE' | 'ASSISTENTE';
 
 export interface Mensagem {
+  /**
+   * Nas respostas do assistente é o id da interação gravada no servidor,
+   * que é por onde a avaliação viaja. As falas do próprio cliente usam id
+   * negativo, gerado na tela — ver `chatService.proximoId`.
+   */
   id: number;
   autor: AutorMensagem;
   texto: string;
   dataHora: string;
   /** Produtos que o assistente anexa à resposta como sugestão. */
   produtosSugeridos?: Produto[];
+  /** RNF0047: true = útil, false = não útil, ausente = não avaliada. */
+  util?: boolean;
 }
 
 /** RNF0047: o modelo é alimentado com pets, histórico e preferências. */

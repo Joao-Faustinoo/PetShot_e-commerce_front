@@ -22,6 +22,8 @@ import * as S from './styles';
 
 interface ChatWidgetProps {
   mensagens: Mensagem[];
+  /** RNF0047: marca uma resposta do assistente como útil ou não útil. */
+  onAvaliar: (id: number, util: boolean) => void;
   onEnviar: (texto: string) => void;
   respondendo: boolean;
 }
@@ -33,14 +35,25 @@ const atalhos = [
   'Sugestões de brinquedo',
 ];
 
-const ChatWidget = ({ mensagens, onEnviar, respondendo }: ChatWidgetProps) => {
+const ChatWidget = ({
+  mensagens,
+  onEnviar,
+  onAvaliar,
+  respondendo,
+}: ChatWidgetProps) => {
   const [texto, setTexto] = useState('');
   const fimDaLista = useRef<HTMLDivElement>(null);
 
-  // Rola para a última mensagem sempre que a conversa cresce.
+  /*
+   * Rola para a última mensagem quando a conversa CRESCE — pelo tamanho da
+   * lista, não pela lista inteira. Avaliar uma resposta troca um objeto
+   * dentro de `mensagens` sem acrescentar nada, e observar a lista inteira
+   * faria o chat saltar para o fim no clique do polegar, tirando da tela
+   * justamente a resposta que a pessoa acabou de avaliar.
+   */
   useEffect(() => {
     fimDaLista.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [mensagens, respondendo]);
+  }, [mensagens.length, respondendo]);
 
   const enviar = (valor: string) => {
     if (!valor.trim() || respondendo) return;
@@ -58,7 +71,11 @@ const ChatWidget = ({ mensagens, onEnviar, respondendo }: ChatWidgetProps) => {
     <S.Janela>
       <S.Mensagens>
         {mensagens.map(mensagem => (
-          <ChatMessage key={mensagem.id} mensagem={mensagem} />
+          <ChatMessage
+            key={mensagem.id}
+            mensagem={mensagem}
+            onAvaliar={onAvaliar}
+          />
         ))}
 
         {respondendo && (

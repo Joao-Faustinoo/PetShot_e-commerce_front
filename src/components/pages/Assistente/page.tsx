@@ -22,8 +22,14 @@ import { useChatRecomendacaoController } from '@/controllers/chat/useChatRecomen
 import * as S from './styles';
 
 const Assistente = () => {
-  const { mensagens, enviarMensagem, respondendo, pets, temPetCadastrado } =
-    useChatRecomendacaoController();
+  const {
+    mensagens,
+    enviarMensagem,
+    avaliarResposta,
+    respondendo,
+    pets,
+    temPetCadastrado,
+  } = useChatRecomendacaoController();
 
   return (
     <S.Container>
@@ -57,6 +63,7 @@ const Assistente = () => {
       <ChatWidget
         mensagens={mensagens}
         onEnviar={enviarMensagem}
+        onAvaliar={avaliarResposta}
         respondendo={respondendo}
       />
     </S.Container>

@@ -16,7 +16,12 @@
 import { api } from '@/service/api/request';
 import { Mensagem } from '@/types/chat/types';
 
-/** Ids das mensagens que o próprio cliente escreve, só para a lista. */
+/**
+ * Ids das mensagens que o próprio cliente escreve, só para a lista. São
+ * NEGATIVOS de propósito: as respostas do assistente trazem o id real da
+ * interação gravada no banco, que começa em 1, e dois ids iguais na mesma
+ * lista quebrariam a chave do React.
+ */
 let proximoIdLocal = 0;
 
 /**
@@ -34,7 +39,9 @@ const SAUDACAO: Mensagem = {
 
 export const chatService = {
   fetchConversaInicial(): Promise<Mensagem[]> {
-    return Promise.resolve([{ ...SAUDACAO, dataHora: new Date().toISOString() }]);
+    return Promise.resolve([
+      { ...SAUDACAO, dataHora: new Date().toISOString() },
+    ]);
   },
 
   enviarMensagem(texto: string): Promise<Mensagem> {
@@ -44,9 +51,17 @@ export const chatService = {
     });
   },
 
-  /** Id sequencial para as mensagens que o próprio cliente envia. */
+  /** RNF0047: o cliente diz se a resposta serviu. */
+  avaliarResposta(id: number, util: boolean): Promise<void> {
+    return api<void>(`/assistente/mensagens/${id}/feedback`, {
+      method: 'PATCH',
+      body: { util },
+    });
+  },
+
+  /** Id local, negativo, para as mensagens que o próprio cliente envia. */
   proximoId(): number {
-    proximoIdLocal += 1;
+    proximoIdLocal -= 1;
 
     return proximoIdLocal;
   },
