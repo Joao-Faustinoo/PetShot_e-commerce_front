@@ -30,16 +30,39 @@ export {};
 const API = 'http://localhost:3333/api';
 const CHAVE_TOKEN = '@petshop: accessToken';
 
-/** Esvazia o carrinho pela API, para cada caso começar do mesmo estado. */
+/**
+ * Esvazia o carrinho pela API, para cada caso começar do mesmo estado.
+ *
+ * O `should` espera o token aparecer no localStorage antes de montar a
+ * requisição. O `cy.wait('@login')` garante que a API respondeu, não que o
+ * React já gravou a resposta — e sem a espera a chamada saía com
+ * `Bearer null`, levava 401 e o carrinho continuava cheio. O caso seguinte
+ * então somava o item do anterior: foi assim que o CT-05 viu R$ 140,40 de
+ * compra onde devia ver R$ 14,40.
+ *
+ * O status é conferido de propósito. Engolir a falha é o que transformava
+ * um erro de sessão em um teste que quebra três casos adiante, com uma
+ * mensagem que não aponta para cá.
+ */
 const limparCarrinho = () => {
-  cy.window().then(win => {
-    cy.request({
-      method: 'DELETE',
-      url: `${API}/carrinho`,
-      headers: { Authorization: `Bearer ${win.localStorage.getItem(CHAVE_TOKEN)}` },
-      failOnStatusCode: false,
+  cy.window()
+    .should(win => {
+      expect(
+        win.localStorage.getItem(CHAVE_TOKEN),
+        'token da sessão no localStorage',
+      ).to.be.a('string');
+    })
+    .then(win => {
+      cy.request({
+        method: 'DELETE',
+        url: `${API}/carrinho`,
+        headers: {
+          Authorization: `Bearer ${win.localStorage.getItem(CHAVE_TOKEN)}`,
+        },
+      })
+        .its('status')
+        .should('be.oneOf', [200, 204]);
     });
-  });
 };
 
 /** Põe `quantidade` unidades do produto no carrinho, pela tela de detalhe. */
@@ -52,7 +75,9 @@ const adicionarAoCarrinho = (produtoId: number, quantidade = 1) => {
   }
   cy.contains('button', 'Adicionar ao carrinho').click();
 
-  cy.wait('@adicionar').its('response.statusCode').should('be.oneOf', [200, 201]);
+  cy.wait('@adicionar')
+    .its('response.statusCode')
+    .should('be.oneOf', [200, 201]);
 };
 
 /**
@@ -61,7 +86,11 @@ const adicionarAoCarrinho = (produtoId: number, quantidade = 1) => {
  * disso cobre só o subtotal e deixa a compra impossível de finalizar.
  */
 const esperarFrete = () =>
-  cy.get('aside').contains('Frete').find('span').should('not.contain', 'A calcular');
+  cy
+    .get('aside')
+    .contains('Frete')
+    .find('span')
+    .should('not.contain', 'A calcular');
 
 /**
  * Lê um valor em reais do cartão de resumo, já convertido para número. A
@@ -261,7 +290,9 @@ describe('Compra', () => {
     // RN0036: a diferença volta ao cliente como um cupom de troca novo.
     cy.wait('@finalizar').then(({ response }) => {
       expect(response?.statusCode).to.eq(201);
-      expect(response?.body.cupomTrocoCodigo, 'cupom da diferença').to.be.a('string');
+      expect(response?.body.cupomTrocoCodigo, 'cupom da diferença').to.be.a(
+        'string',
+      );
     });
 
     cy.contains('com a diferença').should('be.visible');
